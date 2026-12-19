@@ -618,8 +618,12 @@
     }
 
     .circuit-chip {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
       text-align: center;
-      padding: 5px 4px;
+      padding: 7px 4px;
       border-radius: 3px;
       background-color: var(--ops-bg);
       border: 1px solid rgba(94, 110, 97, 0.35);
@@ -628,6 +632,12 @@
       font-size: 10px;
       letter-spacing: 1px;
       color: var(--text-muted);
+      transition: filter 0.12s ease, border-color 0.12s ease, background-color 0.12s ease;
+    }
+
+    .circuit-chip:hover {
+      filter: brightness(1.18);
+      border-color: var(--ops-border-strong);
     }
 
     .circuit-chip.current {
@@ -636,10 +646,16 @@
       color: var(--tactical-amber);
     }
 
-    .circuit-chip.passed {
+    .circuit-chip.done {
       background-color: var(--tactical-green-bg);
-      border-color: rgba(74, 222, 128, 0.35);
+      border-color: rgba(74, 222, 128, 0.55);
       color: var(--tactical-green);
+    }
+
+    .circuit-chip.passed {
+      background-color: var(--ops-surface-elevated);
+      border-color: rgba(94, 110, 97, 0.55);
+      color: var(--text-secondary);
     }
 
     .objective-footer {
@@ -1580,6 +1596,18 @@
       });
 
       /* ==================== DERIVED WORKOUT COMPUTATIONS ==================== */
+      function findNextIncompleteExercise(fromId, completedReps, targetReps) {
+        const startIdx = EXERCISES.findIndex(e => e.id === fromId);
+        const base = startIdx >= 0 ? startIdx : 0;
+        for (let offset = 1; offset <= EXERCISES.length; offset++) {
+          const candidate = EXERCISES[(base + offset) % EXERCISES.length];
+          if (completedReps[candidate.key] < targetReps[candidate.key]) {
+            return candidate;
+          }
+        }
+        return null;
+      }
+
       function getDerived() {
         const sets = effectiveSets(settings);
         const t = settings.targetReps;
@@ -1594,20 +1622,34 @@
           1
         );
 
-        const currentSetReps = sets[ex.key];
+        const baseSetReps = sets[ex.key];
         const currentExerciseCompleted = c[ex.key];
         const currentExerciseTarget = t[ex.key];
         const currentExerciseRemaining = Math.max(0, currentExerciseTarget - currentExerciseCompleted);
+        const currentSetReps = currentExerciseRemaining > 0
+          ? Math.min(baseSetReps, currentExerciseRemaining)
+          : baseSetReps;
 
         const allTargetsReached =
           c.pullups >= t.pullups &&
           c.pushups >= t.pushups &&
           c.squats >= t.squats;
 
-        const nextExerciseLabel =
-          ex.id === 'PULLUPS' ? 'PUSH-UPS' :
-          ex.id === 'PUSHUPS' ? 'SQUATS' :
-          (session.currentRound < totalRounds ? `ROUND ${session.currentRound + 1}` : 'FINAL RUN');
+        let nextExerciseLabel = 'FINAL RUN';
+        if (!allTargetsReached) {
+          const completedAfter = { ...c, [ex.key]: c[ex.key] + currentSetReps };
+          const nextIncomplete = findNextIncompleteExercise(ex.id, completedAfter, t);
+          if (!nextIncomplete) {
+            nextExerciseLabel = 'FINAL RUN';
+          } else if (nextIncomplete.ordinal <= ex.ordinal) {
+            const nextRnd = Math.min(session.currentRound + 1, totalRounds);
+            nextExerciseLabel = nextIncomplete.id === 'PULLUPS'
+              ? `ROUND ${nextRnd}`
+              : `${nextIncomplete.title} (RND ${nextRnd})`;
+          } else {
+            nextExerciseLabel = nextIncomplete.title;
+          }
+        }
 
         const strengthProgress = completionPct(c, t);
         const isWorkoutComplete = phase.id === 'FINAL_RUN' && allTargetsReached && session.hasCompletedFinalRun;
@@ -1624,6 +1666,14 @@
       }
 
       /* ==================== WORKOUT ACTIONS ==================== */
+      function selectExercise(exerciseId) {
+        if (session.phase !== 'STRENGTH_CIRCUIT' || !EXERCISE_BY_ID[exerciseId]) return;
+        if (session.exercise === exerciseId) return;
+        session.exercise = exerciseId;
+        persistSession();
+        renderWorkout();
+      }
+
       function completeSet() {
         if (session.phase !== 'STRENGTH_CIRCUIT') return;
         const d = getDerived();
@@ -1637,11 +1687,13 @@
         if (undoStack.length > MAX_UNDO_HISTORY) undoStack.shift();
 
         session.completedReps[d.ex.key] += d.currentSetReps;
-        const nextEx = d.ex.id === 'PULLUPS' ? 'PUSHUPS' : (d.ex.id === 'PUSHUPS' ? 'SQUATS' : 'PULLUPS');
-        if (d.ex.id === 'SQUATS' && session.currentRound < d.totalRounds) {
-          session.currentRound += 1;
+        const nextIncomplete = findNextIncompleteExercise(d.ex.id, session.completedReps, d.t);
+        if (nextIncomplete) {
+          if (nextIncomplete.ordinal <= d.ex.ordinal && session.currentRound < d.totalRounds) {
+            session.currentRound += 1;
+          }
+          session.exercise = nextIncomplete.id;
         }
-        session.exercise = nextEx;
         persistSession();
         renderWorkout();
       }
@@ -1838,8 +1890,13 @@
             : `${d.currentExerciseRemaining} REPS REMAINING`;
 
           const stripHtml = EXERCISES.map(ex => {
-            const cls = ex.id === d.ex.id ? 'current' : (ex.ordinal < d.ex.ordinal ? 'passed' : '');
-            return `<div class="circuit-chip ${cls}">${ex.shortCode}</div>`;
+            const isCurrent = ex.id === d.ex.id;
+            const isDone = d.c[ex.key] >= d.t[ex.key];
+            const cls = isCurrent ? 'current' : (isDone ? 'done' : (ex.ordinal < d.ex.ordinal ? 'passed' : ''));
+            const check = isDone
+              ? `<svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>`
+              : '';
+            return `<button type="button" class="circuit-chip ${cls}" data-select-exercise="${ex.id}" aria-pressed="${isCurrent}" title="Switch to ${ex.title}">${check}<span>${ex.shortCode}</span></button>`;
           }).join('');
 
           const undoHtml = d.canUndoSet
@@ -1868,6 +1925,9 @@
           `;
         }
         card.innerHTML = cardInner;
+        card.querySelectorAll('[data-select-exercise]').forEach(btn => {
+          btn.addEventListener('click', () => selectExercise(btn.dataset.selectExercise));
+        });
         const undoBtn = document.getElementById('btn-undo-set');
         if (undoBtn) undoBtn.addEventListener('click', undoLastSet);
 
@@ -1900,6 +1960,16 @@
           settings = sanitizeSettings(settingsDraft);
           saveJSON(STORAGE_KEYS.SETTINGS, settings);
           settingsDraft = null;
+          if (session.phase === 'STRENGTH_CIRCUIT') {
+            const cur = EXERCISE_BY_ID[session.exercise] || EXERCISES[0];
+            if (session.completedReps[cur.key] >= settings.targetReps[cur.key]) {
+              const nextIncomplete = findNextIncompleteExercise(cur.id, session.completedReps, settings.targetReps);
+              if (nextIncomplete) {
+                session.exercise = nextIncomplete.id;
+                persistSession();
+              }
+            }
+          }
           renderWorkout();
         }
         document.getElementById('modal-settings').classList.add('hidden');
