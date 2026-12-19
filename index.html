@@ -1,0 +1,2114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#111712" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="description" content="Offline-first tactical Murph Hero Workout tracker with drift-free timer and Cindy/Custom circuit schemes." />
+  <title>MURPH // Hero Workout Tracker</title>
+  <style>
+    :root {
+      /* Tactical Night-Ops Dark Surfaces */
+      --ops-bg: #0C100D;
+      --ops-surface: #151C16;
+      --ops-surface-elevated: #1D261F;
+      --ops-header-top: #1A231B;
+      --ops-header-bottom: #111712;
+      --ops-border: #2B382D;
+      --ops-border-strong: #455949;
+      --track-bg: #232E25;
+
+      /* Tactical HUD Accents */
+      --tactical-green: #4ADE80;
+      --tactical-green-bg: #16301F;
+      --tactical-amber: #F0B429;
+      --tactical-amber-bg: #332710;
+      --tactical-crimson: #E5484D;
+      --tactical-crimson-bg: #381618;
+      --tactical-steel: #60A5FA;
+      --tactical-steel-bg: #15273D;
+      --tactical-coyote: #C8B282;
+
+      /* Typography */
+      --text-primary: #F0F4F0;
+      --text-secondary: #98A89B;
+      --text-muted: #5E6E61;
+
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background-color: var(--ops-bg);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      -webkit-tap-highlight-color: transparent;
+      overflow-x: hidden;
+    }
+
+    button, input, textarea {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      touch-action: manipulation;
+      user-select: none;
+      border: none;
+      background: none;
+      padding: 0;
+    }
+
+    button:focus-visible, input:focus-visible, textarea:focus-visible {
+      outline: 2px solid var(--tactical-amber);
+      outline-offset: 2px;
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+    }
+
+    .tnum {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* App Shell Layout */
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+      width: 100%;
+      overflow: hidden;
+    }
+
+    .main-area {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    /* Views */
+    .view {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    /* Command Header */
+    .cmd-header {
+      background: linear-gradient(180deg, var(--ops-header-top), var(--ops-header-bottom));
+      border-bottom: 1px solid var(--ops-border);
+      padding-top: var(--safe-top);
+      flex-shrink: 0;
+    }
+
+    .cmd-header-inner {
+      padding: 12px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-width: 1160px;
+      margin: 0 auto;
+      width: 100%;
+    }
+
+    .header-top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand-block {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .brand-title-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: 24px;
+      font-weight: 900;
+      letter-spacing: 2.2px;
+      line-height: 1.1;
+      color: var(--text-primary);
+    }
+
+    .brand-sub {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 1px;
+      color: var(--tactical-coyote);
+    }
+
+    .mode-tag {
+      display: none;
+      background-color: var(--ops-surface-elevated);
+      border: 1px solid var(--ops-border-strong);
+      border-radius: 3px;
+      padding: 3px 8px;
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 10px;
+      letter-spacing: 0.8px;
+      color: var(--tactical-coyote);
+      white-space: nowrap;
+    }
+
+    .icon-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 36px;
+      height: 36px;
+      border-radius: 6px;
+      color: var(--text-primary);
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .icon-btn:hover {
+      background-color: rgba(255, 255, 255, 0.06);
+    }
+
+    .icon-btn.sm {
+      width: 30px;
+      height: 30px;
+    }
+
+    .icon-btn.coyote {
+      color: var(--tactical-coyote);
+    }
+
+    .icon-btn.amber {
+      color: var(--tactical-amber);
+    }
+
+    .icon-btn.crimson {
+      color: var(--tactical-crimson);
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    /* Timer Box */
+    .timer-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background-color: var(--ops-bg);
+      border: 1px solid rgba(94, 110, 97, 0.45);
+      border-radius: 4px;
+      padding: 10px 14px;
+      gap: 12px;
+      transition: border-color 0.2s ease;
+    }
+
+    .timer-box[data-status="active"] {
+      border-color: rgba(74, 222, 128, 0.45);
+    }
+
+    .timer-box[data-status="hold"] {
+      border-color: rgba(240, 180, 41, 0.45);
+    }
+
+    .timer-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .timer-icon {
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+
+    .timer-box[data-status="active"] .timer-icon,
+    .timer-box[data-status="active"] .timer-status-text {
+      color: var(--tactical-green);
+    }
+
+    .timer-box[data-status="hold"] .timer-icon,
+    .timer-box[data-status="hold"] .timer-status-text {
+      color: var(--tactical-amber);
+    }
+
+    .timer-value {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 28px;
+      font-weight: 700;
+      line-height: 1;
+      color: var(--text-primary);
+    }
+
+    .timer-status {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background-color: var(--text-muted);
+    }
+
+    .timer-box[data-status="active"] .status-dot {
+      background-color: var(--tactical-green);
+      box-shadow: 0 0 8px rgba(74, 222, 128, 0.6);
+    }
+
+    .timer-box[data-status="hold"] .status-dot {
+      background-color: var(--tactical-amber);
+    }
+
+    .timer-status-text {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 11px;
+      letter-spacing: 1.2px;
+      color: var(--text-muted);
+    }
+
+    .header-inline-timer {
+      display: none;
+    }
+
+    /* Scrollable Content Container */
+    .scroll-content {
+      flex: 1;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 16px;
+      padding-left: max(16px, var(--safe-left));
+      padding-right: max(16px, var(--safe-right));
+      padding-bottom: max(16px, var(--safe-bottom));
+    }
+
+    .content-wrapper {
+      max-width: 760px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      padding-bottom: 16px;
+    }
+
+    .two-pane-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .pane {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      min-width: 0;
+    }
+
+    /* Tactical Panel & Corner Reticle Brackets */
+    .tactical-panel {
+      position: relative;
+      background-color: var(--ops-surface);
+      border: 1px solid var(--ops-border);
+      border-radius: 6px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .tactical-panel.brackets {
+      --bracket-color: rgba(200, 178, 130, 0.65);
+    }
+
+    .tactical-panel.brackets::before,
+    .tactical-panel.brackets::after {
+      content: "";
+      position: absolute;
+      inset: -1px;
+      pointer-events: none;
+      border-radius: 6px;
+      background:
+        linear-gradient(to right, var(--bracket-color) 1.5px, transparent 1.5px) 0 0,
+        linear-gradient(to bottom, var(--bracket-color) 1.5px, transparent 1.5px) 0 0,
+        linear-gradient(to left, var(--bracket-color) 1.5px, transparent 1.5px) 100% 0,
+        linear-gradient(to bottom, var(--bracket-color) 1.5px, transparent 1.5px) 100% 0,
+        linear-gradient(to right, var(--bracket-color) 1.5px, transparent 1.5px) 0 100%,
+        linear-gradient(to top, var(--bracket-color) 1.5px, transparent 1.5px) 0 100%,
+        linear-gradient(to left, var(--bracket-color) 1.5px, transparent 1.5px) 100% 100%,
+        linear-gradient(to top, var(--bracket-color) 1.5px, transparent 1.5px) 100% 100%;
+      background-repeat: no-repeat;
+      background-size: 11px 11px;
+    }
+
+    .tactical-panel.brackets::after {
+      display: none;
+    }
+
+    /* Section Label */
+    .section-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--font-mono);
+      font-weight: 600;
+      font-size: 11px;
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+      color: var(--tactical-coyote);
+    }
+
+    .section-label-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 1px;
+      background-color: currentColor;
+      flex-shrink: 0;
+    }
+
+    /* Phase Stepper */
+    .phase-stepper {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      width: 100%;
+    }
+
+    .phase-step {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      padding: 8px 6px;
+      border-radius: 4px;
+      background-color: var(--ops-surface);
+      border: 1px solid var(--ops-border);
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 11px;
+      letter-spacing: 0.6px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .phase-step.active {
+      background-color: var(--tactical-amber-bg);
+      border-color: var(--tactical-amber);
+      color: var(--tactical-amber);
+    }
+
+    .phase-step.done {
+      background-color: var(--tactical-green-bg);
+      border-color: rgba(74, 222, 128, 0.7);
+      color: var(--tactical-green);
+    }
+
+    .phase-code {
+      font-size: 10px;
+      opacity: 0.85;
+    }
+
+    /* Completion Banner */
+    .completion-banner {
+      background-color: var(--tactical-green-bg);
+      border-color: var(--tactical-green);
+      --bracket-color: var(--tactical-green);
+      padding: 14px;
+    }
+
+    .completion-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .completion-title {
+      font-family: var(--font-mono);
+      font-weight: 900;
+      font-size: 13px;
+      color: var(--tactical-green);
+    }
+
+    .completion-time {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-weight: 700;
+      font-size: 12px;
+      color: var(--text-primary);
+      margin-top: 2px;
+    }
+
+    /* Active Objective Card */
+    .objective-card {
+      padding: 18px;
+      gap: 14px;
+    }
+
+    .objective-card.mode-run {
+      border-color: rgba(96, 165, 250, 0.45);
+      --bracket-color: var(--tactical-steel);
+    }
+
+    .objective-card.mode-circuit {
+      border-color: rgba(240, 180, 41, 0.45);
+      --bracket-color: var(--tactical-amber);
+    }
+
+    .objective-card.mode-complete {
+      border-color: rgba(74, 222, 128, 0.55);
+      --bracket-color: var(--tactical-green);
+    }
+
+    .objective-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .round-badge {
+      background-color: var(--ops-surface-elevated);
+      border: 1px solid var(--ops-border-strong);
+      border-radius: 3px;
+      padding: 3px 8px;
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-weight: 700;
+      font-size: 11px;
+      color: var(--text-primary);
+    }
+
+    .run-body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 6px;
+      padding: 8px 0;
+    }
+
+    .run-title {
+      font-size: 34px;
+      font-weight: 900;
+      letter-spacing: 2px;
+      line-height: 1.1;
+      color: var(--text-primary);
+    }
+
+    .run-subtitle {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      letter-spacing: 1.2px;
+      color: var(--tactical-steel);
+    }
+
+    .partial-note {
+      margin-top: 4px;
+      background-color: var(--tactical-amber-bg);
+      border: 1px solid rgba(240, 180, 41, 0.6);
+      border-radius: 3px;
+      padding: 4px 10px;
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 10px;
+      color: var(--tactical-amber);
+    }
+
+    .circuit-main {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .exercise-title {
+      font-size: 32px;
+      font-weight: 900;
+      letter-spacing: 1.5px;
+      line-height: 1.1;
+      color: var(--text-primary);
+    }
+
+    .exercise-rem {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-top: 4px;
+    }
+
+    .exercise-rem.met {
+      color: var(--tactical-green);
+    }
+
+    .set-badge {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      background-color: var(--tactical-crimson-bg);
+      border: 1px solid rgba(229, 72, 77, 0.6);
+      border-radius: 4px;
+      padding: 8px 14px;
+      flex-shrink: 0;
+    }
+
+    .set-badge-num {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 32px;
+      font-weight: 900;
+      line-height: 1.05;
+      color: var(--tactical-crimson);
+    }
+
+    .set-badge-lbl {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 9px;
+      letter-spacing: 1px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    .circuit-strip {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .circuit-chip {
+      text-align: center;
+      padding: 5px 4px;
+      border-radius: 3px;
+      background-color: var(--ops-bg);
+      border: 1px solid rgba(94, 110, 97, 0.35);
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 10px;
+      letter-spacing: 1px;
+      color: var(--text-muted);
+    }
+
+    .circuit-chip.current {
+      background-color: var(--tactical-amber-bg);
+      border-color: rgba(240, 180, 41, 0.9);
+      color: var(--tactical-amber);
+    }
+
+    .circuit-chip.passed {
+      background-color: var(--tactical-green-bg);
+      border-color: rgba(74, 222, 128, 0.35);
+      color: var(--tactical-green);
+    }
+
+    .objective-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 28px;
+    }
+
+    .next-up {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--tactical-coyote);
+    }
+
+    .undo-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 8px;
+      border-radius: 4px;
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 11px;
+      color: var(--text-secondary);
+    }
+
+    .undo-btn:hover {
+      background-color: rgba(255, 255, 255, 0.06);
+      color: var(--text-primary);
+    }
+
+    /* Controls Section */
+    .controls-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .controls-row {
+      display: flex;
+      gap: 10px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      height: 54px;
+      padding: 0 16px;
+      border-radius: 4px;
+      font-family: var(--font-mono);
+      font-weight: 900;
+      font-size: 14px;
+      letter-spacing: 1px;
+      transition: transform 0.08s ease, filter 0.15s ease, background-color 0.15s ease;
+    }
+
+    .btn:active {
+      transform: scale(0.985);
+    }
+
+    .btn:hover {
+      filter: brightness(1.08);
+    }
+
+    .btn-secondary-h {
+      height: 48px;
+      font-size: 13px;
+    }
+
+    .btn-full {
+      width: 100%;
+    }
+
+    .btn-flex {
+      flex: 1;
+    }
+
+    .btn-crimson {
+      background-color: var(--tactical-crimson);
+      color: #FFFFFF;
+    }
+
+    .btn-steel {
+      background-color: var(--tactical-steel);
+      color: #061629;
+    }
+
+    .btn-green {
+      background-color: var(--tactical-green);
+      color: #062110;
+    }
+
+    .btn-amber {
+      background-color: var(--tactical-amber);
+      color: #0E140B;
+    }
+
+    .btn-outlined {
+      background-color: var(--ops-surface);
+      border: 1px solid var(--ops-border-strong);
+      color: var(--text-secondary);
+      font-weight: 700;
+      font-size: 12px;
+    }
+
+    .btn-outlined:hover {
+      border-color: var(--text-secondary);
+      color: var(--text-primary);
+    }
+
+    /* Telemetry Section */
+    .telemetry-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .telemetry-pct {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-weight: 700;
+      font-size: 11px;
+      color: var(--tactical-coyote);
+    }
+
+    .telemetry-pct.done {
+      color: var(--tactical-green);
+    }
+
+    .telemetry-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .progress-card {
+      padding: 12px;
+      gap: 8px;
+    }
+
+    .progress-card.done {
+      border-color: rgba(74, 222, 128, 0.5);
+    }
+
+    .progress-row-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .progress-title {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 12px;
+      letter-spacing: 0.8px;
+      color: var(--text-primary);
+    }
+
+    .progress-nums {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-weight: 700;
+    }
+
+    .progress-rem {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .progress-rem.done {
+      color: var(--tactical-green);
+    }
+
+    .progress-frac {
+      font-size: 13px;
+    }
+
+    /* Segmented Tactical Progress Bar */
+    .seg-bar {
+      position: relative;
+      width: 100%;
+      height: 7px;
+      border-radius: 2px;
+      background-color: var(--track-bg);
+      overflow: hidden;
+    }
+
+    .seg-bar.thin {
+      height: 5px;
+    }
+
+    .seg-bar-fill {
+      height: 100%;
+      border-radius: 2px;
+      transition: width 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .seg-bar-grid {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background-image: repeating-linear-gradient(
+        to right,
+        transparent 0,
+        transparent calc(10% - 2px),
+        rgba(12, 16, 13, 0.72) calc(10% - 2px),
+        rgba(12, 16, 13, 0.72) 10%
+      );
+    }
+
+    /* Memorial Brief */
+    .memorial-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .memorial-title {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 11px;
+      letter-spacing: 0.8px;
+      color: var(--tactical-coyote);
+    }
+
+    .memorial-text {
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+      line-height: 1.4;
+    }
+
+    /* Modals & Bottom Sheets */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background-color: rgba(6, 9, 7, 0.76);
+      backdrop-filter: blur(2px);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 100;
+      padding: 0;
+    }
+
+    .modal-backdrop.center-dialog {
+      align-items: center;
+      padding: 20px;
+    }
+
+    .sheet {
+      width: 100%;
+      max-width: 560px;
+      max-height: 90dvh;
+      overflow-y: auto;
+      background-color: var(--ops-bg);
+      border-top: 1px solid var(--ops-border-strong);
+      border-radius: 12px 12px 0 0;
+      padding: 20px;
+      padding-bottom: max(20px, var(--safe-bottom));
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .dialog-box {
+      width: 100%;
+      max-width: 400px;
+      background-color: var(--ops-surface);
+      border: 1px solid var(--ops-border-strong);
+      border-radius: 8px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .dialog-title {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 16px;
+      color: var(--text-primary);
+      margin: 0;
+    }
+
+    .dialog-text {
+      font-size: 14px;
+      line-height: 1.5;
+      color: var(--text-secondary);
+      margin: 0;
+    }
+
+    .dialog-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 12px;
+      margin-top: 4px;
+    }
+
+    .dialog-btn {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 12px;
+      letter-spacing: 0.8px;
+      padding: 8px 12px;
+      border-radius: 4px;
+    }
+
+    .dialog-btn:hover {
+      background-color: rgba(255, 255, 255, 0.06);
+    }
+
+    .sheet-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .sheet-title {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 900;
+      letter-spacing: 1.4px;
+      color: var(--text-primary);
+    }
+
+    .sheet-sub {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--tactical-coyote);
+      margin-top: 2px;
+    }
+
+    /* Form Controls */
+    .input-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .input-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .field-label {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      letter-spacing: 0.6px;
+    }
+
+    .field-input, .field-textarea {
+      width: 100%;
+      background-color: var(--ops-bg);
+      border: 1px solid var(--ops-border-strong);
+      border-radius: 4px;
+      padding: 10px 10px;
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .field-textarea {
+      font-family: var(--font-sans);
+      font-size: 14px;
+      font-weight: 400;
+      min-height: 82px;
+      resize: vertical;
+    }
+
+    .field-input:focus, .field-textarea:focus {
+      outline: none;
+      border-color: var(--tactical-amber);
+    }
+
+    .preset-btn {
+      height: 40px;
+      border-radius: 4px;
+      background-color: var(--ops-surface-elevated);
+      border: 1px solid var(--ops-border-strong);
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 11px;
+      letter-spacing: 0.8px;
+      color: var(--text-primary);
+    }
+
+    .preset-btn.selected {
+      background-color: var(--tactical-amber-bg);
+      border-color: var(--tactical-amber);
+      color: var(--tactical-amber);
+    }
+
+    .scheme-option {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 10px;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
+    .scheme-option.selected {
+      background-color: var(--ops-surface-elevated);
+    }
+
+    .radio-dot {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      border: 2px solid var(--text-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .scheme-option.selected .radio-dot {
+      border-color: var(--tactical-amber);
+    }
+
+    .scheme-option.selected .radio-dot::after {
+      content: "";
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background-color: var(--tactical-amber);
+    }
+
+    .scheme-title {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 13px;
+      color: var(--text-primary);
+    }
+
+    .scheme-desc {
+      font-size: 11px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    .text-btn-amber {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 11px;
+      color: var(--tactical-amber);
+      padding: 4px 8px;
+      border-radius: 4px;
+    }
+
+    .text-btn-amber:hover {
+      background-color: rgba(240, 180, 41, 0.12);
+    }
+
+    .kbd-hint {
+      display: none;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--text-muted);
+      text-align: center;
+      letter-spacing: 0.6px;
+    }
+
+    /* Responsive: Medium Width (Tablets Portrait >= 640px) */
+    @media (min-width: 640px) {
+      .modal-backdrop {
+        align-items: center;
+        padding: 20px;
+      }
+
+      .sheet {
+        border: 1px solid var(--ops-border-strong);
+        border-radius: 10px;
+      }
+    }
+
+    /* Responsive: Desktop & Landscape Two-Pane (>= 840px width OR short landscape >= 640px) */
+    @media (min-width: 840px), (min-width: 640px) and (max-height: 520px) {
+      .cmd-header-inner {
+        padding: 8px 24px;
+        gap: 0;
+      }
+
+      .brand-title {
+        font-size: 22px;
+      }
+
+      .brand-sub.ops-sub {
+        display: none;
+      }
+
+      .mode-tag {
+        display: inline-block;
+      }
+
+      .header-full-timer {
+        display: none;
+      }
+
+      .header-inline-timer {
+        display: flex;
+      }
+
+      .header-inline-timer .timer-box {
+        padding: 6px 12px;
+      }
+
+      .header-inline-timer .timer-value {
+        font-size: 20px;
+      }
+
+      .header-inline-timer .timer-status {
+        display: none;
+      }
+
+      .scroll-content {
+        padding: 16px 24px;
+      }
+
+      .content-wrapper {
+        max-width: 1160px;
+      }
+
+      .two-pane-grid {
+        display: grid;
+        grid-template-columns: 1.05fr 0.95fr;
+        gap: 20px;
+        align-items: start;
+      }
+
+      .kbd-hint {
+        display: block;
+      }
+    }
+
+    /* Compact Landscape Phone Tweaks */
+    @media (min-width: 640px) and (max-height: 520px) {
+      .scroll-content {
+        padding: 10px 14px;
+      }
+      .content-wrapper, .pane, .two-pane-grid {
+        gap: 10px;
+      }
+      .objective-card {
+        padding: 12px;
+        gap: 8px;
+      }
+      .exercise-title, .run-title {
+        font-size: 24px;
+      }
+      .set-badge-num {
+        font-size: 22px;
+      }
+      .btn {
+        height: 42px;
+      }
+      .btn-secondary-h {
+        height: 40px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <div class="main-area">
+      <!-- ==================== OPS (WORKOUT) VIEW ==================== -->
+      <section class="view" id="view-ops" aria-label="Active Workout">
+        <header class="cmd-header">
+          <div class="cmd-header-inner">
+            <div class="header-top-row">
+              <div class="brand-block">
+                <div class="brand-title-row">
+                  <h1 class="brand-title">MURPH</h1>
+                  <span class="mode-tag" id="header-mode-tag">CINDY 5-10-15</span>
+                  <button class="icon-btn sm coyote" id="btn-murph-info" title="About Murph" aria-label="About Murph">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+                      <path d="M11 18h2v-2h-2v2zm1-16C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm0-14c-2.21 0-4 1.79-4 4h2c0-1.1.9-2 2-2s2 .9 2 2c0 2-3 1.75-3 5h2c0-2.25 3-2.5 3-5 0-2.21-1.79-4-4-4z"/>
+                    </svg>
+                  </button>
+                </div>
+                <div class="brand-sub ops-sub" id="header-mode-sub">HERO WORKOUT // CINDY 5-10-15</div>
+              </div>
+
+              <div class="header-right">
+                <div class="header-inline-timer">
+                  <div class="timer-box" data-timer-box data-status="standby">
+                    <div class="timer-left">
+                      <svg class="timer-icon" width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M15 1H9v2h6V1zm-4 13h2V8h-2v6zm8.03-6.61l1.42-1.42c-.43-.51-.9-.99-1.41-1.41l-1.42 1.42A8.962 8.962 0 0 0 12 4c-4.97 0-9 4.03-9 9s4.02 9 9 9a8.994 8.994 0 0 0 7.03-14.61zM12 20c-3.87 0-7-3.13-7-7s3.13-7 7-7 7 3.13 7 7-3.13 7-7 7z"/>
+                      </svg>
+                      <span class="timer-value" data-timer-display>00:00</span>
+                    </div>
+                  </div>
+                </div>
+                <button class="icon-btn" id="btn-open-settings" title="Mission Config" aria-label="Mission Config">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M19.14 12.94c.04-.31.06-.63.06-.94 0-.31-.02-.63-.06-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96a.49.49 0 0 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.04.31-.06.63-.06.94s.02.63.06.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/>
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            <div class="header-full-timer">
+              <div class="timer-box" data-timer-box data-status="standby">
+                <div class="timer-left">
+                  <svg class="timer-icon" width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M15 1H9v2h6V1zm-4 13h2V8h-2v6zm8.03-6.61l1.42-1.42c-.43-.51-.9-.99-1.41-1.41l-1.42 1.42A8.962 8.962 0 0 0 12 4c-4.97 0-9 4.03-9 9s4.02 9 9 9a8.994 8.994 0 0 0 7.03-14.61zM12 20c-3.87 0-7-3.13-7-7s3.13-7 7-7 7 3.13 7 7-3.13 7-7 7z"/>
+                  </svg>
+                  <span class="timer-value" data-timer-display>00:00</span>
+                </div>
+                <div class="timer-status">
+                  <span class="status-dot"></span>
+                  <span class="timer-status-text" data-timer-status>STANDBY</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </header>
+
+        <main class="scroll-content">
+          <div class="content-wrapper">
+            <!-- Phase Stepper -->
+            <div class="phase-stepper" id="phase-stepper"></div>
+
+            <div class="two-pane-grid">
+              <!-- Left Pane: Banner, Active Objective, Controls -->
+              <div class="pane">
+                <div class="tactical-panel brackets completion-banner hidden" id="completion-banner">
+                  <div class="completion-row">
+                    <svg width="30" height="30" viewBox="0 0 24 24" fill="#4ADE80" aria-hidden="true">
+                      <path d="M19 5h-2V3H7v2H5c-1.1 0-2 .9-2 2v1c0 2.55 1.92 4.63 4.39 4.94A5.01 5.01 0 0 0 11 15.9V19H7v2h10v-2h-4v-3.1a5.01 5.01 0 0 0 3.61-2.96C19.08 12.63 21 10.55 21 8V7c0-1.1-.9-2-2-2zM5 8V7h2v3.82C5.84 10.4 5 9.3 5 8zm14 0c0 1.3-.84 2.4-2 2.82V7h2v1z"/>
+                    </svg>
+                    <div>
+                      <div class="completion-title">MISSION ACCOMPLISHED // MURPH COMPLETE</div>
+                      <div class="completion-time">ELAPSED TIME: <span data-timer-display>00:00</span></div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="tactical-panel brackets objective-card" id="objective-card"></div>
+
+                <div class="controls-stack" id="controls-section"></div>
+
+                <div class="kbd-hint">SHORTCUTS: [ENTER] PRIMARY ACTION &bull; [SPACE] TIMER &bull; [Z] UNDO</div>
+              </div>
+
+              <!-- Right Pane: Telemetry & Memorial Brief -->
+              <div class="pane">
+                <div class="telemetry-list">
+                  <div class="telemetry-header">
+                    <span class="section-label"><span class="section-label-dot"></span>MISSION TELEMETRY</span>
+                    <span class="telemetry-pct" id="telemetry-pct">CIRCUIT 0%</span>
+                  </div>
+                  <div class="telemetry-list" id="telemetry-cards"></div>
+                </div>
+
+                <div class="tactical-panel" style="padding: 14px;">
+                  <div class="memorial-row">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="#C8B282" style="flex-shrink:0;" aria-hidden="true">
+                      <path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z"/>
+                    </svg>
+                    <div>
+                      <div class="memorial-title">STANDARD RX // 20 LB BODY ARMOR</div>
+                      <div class="memorial-text">In memory of Navy SEAL Lt. Michael Murphy, KIA Operation Red Wings.</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </main>
+      </section>
+    </div>
+  </div>
+
+  <!-- ==================== SETTINGS MODAL ==================== -->
+  <div class="modal-backdrop hidden" id="modal-settings" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+    <div class="sheet" id="settings-sheet"></div>
+  </div>
+
+  <!-- ==================== ALERT DIALOG MODAL ==================== -->
+  <div class="modal-backdrop center-dialog hidden" id="modal-dialog" role="alertdialog" aria-modal="true">
+    <div class="dialog-box" id="dialog-box"></div>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      /* ==================== CONSTANTS & DOMAIN MODELS ==================== */
+      const STORAGE_KEYS = {
+        SETTINGS: 'murph_web_settings_v1',
+        SESSION: 'murph_web_session_v1'
+      };
+
+      const MAX_UNDO_HISTORY = 25;
+
+      const MODES = {
+        CINDY: { id: 'CINDY', displayName: 'Cindy Style', tacticalCode: 'CINDY 5-10-15' },
+        CUSTOM: { id: 'CUSTOM', displayName: 'Custom Circuit', tacticalCode: 'CUSTOM OPS' }
+      };
+
+      const PHASES = [
+        { id: 'FIRST_RUN', code: '01', shortLabel: 'RUN 1MI', title: 'OPENING RUN', subtitle: '1 MILE INSERTION', isRun: true, ordinal: 0 },
+        { id: 'STRENGTH_CIRCUIT', code: '02', shortLabel: 'CIRCUIT', title: 'STRENGTH CIRCUIT', subtitle: 'CALISTHENICS BLOCK', isRun: false, ordinal: 1 },
+        { id: 'FINAL_RUN', code: '03', shortLabel: 'FINAL 1MI', title: 'FINAL RUN', subtitle: '1 MILE EXTRACTION', isRun: true, ordinal: 2 }
+      ];
+      const PHASE_BY_ID = Object.fromEntries(PHASES.map(p => [p.id, p]));
+
+      const EXERCISES = [
+        { id: 'PULLUPS', title: 'PULL-UPS', shortCode: 'PULL', key: 'pullups', color: '#60A5FA', ordinal: 0 },
+        { id: 'PUSHUPS', title: 'PUSH-UPS', shortCode: 'PUSH', key: 'pushups', color: '#E5484D', ordinal: 1 },
+        { id: 'SQUATS', title: 'SQUATS', shortCode: 'SQUAT', key: 'squats', color: '#4ADE80', ordinal: 2 }
+      ];
+      const EXERCISE_BY_ID = Object.fromEntries(EXERCISES.map(e => [e.id, e]));
+
+      /* ==================== HELPERS ==================== */
+      const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+      const safeRatio = (done, target) => target <= 0 ? 1 : clamp(done / target, 0, 1);
+
+      function formatSeconds(totalSeconds) {
+        const safe = Math.max(0, Math.floor(totalSeconds || 0));
+        const h = Math.floor(safe / 3600);
+        const m = Math.floor((safe % 3600) / 60);
+        const s = safe % 60;
+        const pad = n => String(n).padStart(2, '0');
+        return h > 0 ? `${h}:${pad(m)}:${pad(s)}` : `${pad(m)}:${pad(s)}`;
+      }
+
+      function escapeHtml(str) {
+        return String(str ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function effectiveSets(settings) {
+        return settings.mode === 'CINDY'
+          ? { pullups: 5, pushups: 10, squats: 15 }
+          : settings.customSets;
+      }
+
+      function completionPct(completed, target) {
+        const p1 = safeRatio(completed.pullups, target.pullups);
+        const p2 = safeRatio(completed.pushups, target.pushups);
+        const p3 = safeRatio(completed.squats, target.squats);
+        return clamp((p1 + p2 + p3) / 3, 0, 1);
+      }
+
+      function sanitizeSettings(s) {
+        const num = (v, fallback) => Math.max(1, parseInt(v, 10) || fallback);
+        return {
+          mode: s && s.mode === 'CUSTOM' ? 'CUSTOM' : 'CINDY',
+          customSets: {
+            pullups: num(s?.customSets?.pullups, 5),
+            pushups: num(s?.customSets?.pushups, 10),
+            squats: num(s?.customSets?.squats, 15)
+          },
+          targetReps: {
+            pullups: num(s?.targetReps?.pullups, 100),
+            pushups: num(s?.targetReps?.pushups, 200),
+            squats: num(s?.targetReps?.squats, 300)
+          }
+        };
+      }
+
+      /* ==================== STORAGE ==================== */
+      function loadJSON(key, fallback) {
+        try {
+          const raw = localStorage.getItem(key);
+          return raw ? JSON.parse(raw) : fallback;
+        } catch {
+          return fallback;
+        }
+      }
+
+      function saveJSON(key, val) {
+        try {
+          localStorage.setItem(key, JSON.stringify(val));
+        } catch {
+          // Ignore storage quota / private mode errors
+        }
+      }
+
+      /* ==================== APP STATE ==================== */
+      let settings = sanitizeSettings(loadJSON(STORAGE_KEYS.SETTINGS, null));
+
+      const defaultSession = () => ({
+        phase: 'FIRST_RUN',
+        exercise: 'PULLUPS',
+        currentRound: 1,
+        completedReps: { pullups: 0, pushups: 0, squats: 0 },
+        hasCompletedFinalRun: false,
+        accumulatedMs: 0,
+        startedAtWallMs: null,
+        isRunning: false
+      });
+
+      let session = Object.assign(defaultSession(), loadJSON(STORAGE_KEYS.SESSION, {}));
+      if (!session.completedReps) session.completedReps = { pullups: 0, pushups: 0, squats: 0 };
+      let undoStack = [];
+      let settingsDraft = null;
+
+      /* ==================== DRIFT-FREE TIMER & WAKE LOCK ==================== */
+      let tickTimerId = null;
+      let wakeLockSentinel = null;
+      let lastRenderedSec = -1;
+
+      function getElapsedMs() {
+        if (session.isRunning && session.startedAtWallMs) {
+          return session.accumulatedMs + Math.max(0, Date.now() - session.startedAtWallMs);
+        }
+        return session.accumulatedMs;
+      }
+
+      function getElapsedSeconds() {
+        return Math.floor(getElapsedMs() / 1000);
+      }
+
+      async function syncWakeLock() {
+        if (!('wakeLock' in navigator)) return;
+        if (session.isRunning && document.visibilityState === 'visible') {
+          if (!wakeLockSentinel) {
+            try {
+              wakeLockSentinel = await navigator.wakeLock.request('screen');
+              wakeLockSentinel.addEventListener('release', () => { wakeLockSentinel = null; });
+            } catch {
+              // Ignore if battery saver / unsupported
+            }
+          }
+        } else if (wakeLockSentinel) {
+          try { await wakeLockSentinel.release(); } catch {}
+          wakeLockSentinel = null;
+        }
+      }
+
+      function updateTimerDOM(force = false) {
+        const sec = getElapsedSeconds();
+        const status = session.isRunning ? 'active' : (sec > 0 ? 'hold' : 'standby');
+        const statusText = session.isRunning ? 'ACTIVE' : (sec > 0 ? 'HOLD' : 'STANDBY');
+
+        if (force || sec !== lastRenderedSec) {
+          lastRenderedSec = sec;
+          const formatted = formatSeconds(sec);
+          document.querySelectorAll('[data-timer-display]').forEach(el => {
+            el.textContent = formatted;
+          });
+        }
+        document.querySelectorAll('[data-timer-box]').forEach(el => {
+          el.dataset.status = status;
+        });
+        document.querySelectorAll('[data-timer-status]').forEach(el => {
+          el.textContent = statusText;
+        });
+      }
+
+      function scheduleNextTick() {
+        clearTimeout(tickTimerId);
+        if (!session.isRunning) return;
+        const ms = getElapsedMs();
+        updateTimerDOM();
+        const delay = Math.max(50, 1000 - (ms % 1000));
+        tickTimerId = setTimeout(scheduleNextTick, delay);
+      }
+
+      function persistSession() {
+        saveJSON(STORAGE_KEYS.SESSION, session);
+      }
+
+      function startTimer() {
+        if (session.isRunning) return;
+        session.isRunning = true;
+        session.startedAtWallMs = Date.now();
+        persistSession();
+        updateTimerDOM(true);
+        scheduleNextTick();
+        renderControls();
+        syncWakeLock();
+      }
+
+      function pauseTimer() {
+        if (!session.isRunning) return;
+        session.accumulatedMs = getElapsedMs();
+        session.startedAtWallMs = null;
+        session.isRunning = false;
+        clearTimeout(tickTimerId);
+        persistSession();
+        updateTimerDOM(true);
+        renderControls();
+        syncWakeLock();
+      }
+
+      function toggleTimer() {
+        if (session.isRunning) pauseTimer();
+        else startTimer();
+      }
+
+      function stopTimer() {
+        clearTimeout(tickTimerId);
+        session.accumulatedMs = 0;
+        session.startedAtWallMs = null;
+        session.isRunning = false;
+        updateTimerDOM(true);
+        syncWakeLock();
+      }
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') {
+          if (session.isRunning) {
+            updateTimerDOM(true);
+            scheduleNextTick();
+          }
+          syncWakeLock();
+        }
+      });
+
+      /* ==================== DERIVED WORKOUT COMPUTATIONS ==================== */
+      function getDerived() {
+        const sets = effectiveSets(settings);
+        const t = settings.targetReps;
+        const c = session.completedReps;
+        const ex = EXERCISE_BY_ID[session.exercise] || EXERCISES[0];
+        const phase = PHASE_BY_ID[session.phase] || PHASES[0];
+
+        const totalRounds = Math.max(
+          Math.ceil(t.pullups / Math.max(1, sets.pullups)),
+          Math.ceil(t.pushups / Math.max(1, sets.pushups)),
+          Math.ceil(t.squats / Math.max(1, sets.squats)),
+          1
+        );
+
+        const currentSetReps = sets[ex.key];
+        const currentExerciseCompleted = c[ex.key];
+        const currentExerciseTarget = t[ex.key];
+        const currentExerciseRemaining = Math.max(0, currentExerciseTarget - currentExerciseCompleted);
+
+        const allTargetsReached =
+          c.pullups >= t.pullups &&
+          c.pushups >= t.pushups &&
+          c.squats >= t.squats;
+
+        const nextExerciseLabel =
+          ex.id === 'PULLUPS' ? 'PUSH-UPS' :
+          ex.id === 'PUSHUPS' ? 'SQUATS' :
+          (session.currentRound < totalRounds ? `ROUND ${session.currentRound + 1}` : 'FINAL RUN');
+
+        const strengthProgress = completionPct(c, t);
+        const isWorkoutComplete = phase.id === 'FINAL_RUN' && allTargetsReached && session.hasCompletedFinalRun;
+        const totalReps = c.pullups + c.pushups + c.squats;
+        const hasRepOrPhaseProgress = phase.id !== 'FIRST_RUN' || totalReps > 0 || session.hasCompletedFinalRun;
+        const canUndoSet = undoStack.length > 0 && phase.id === 'STRENGTH_CIRCUIT';
+
+        return {
+          sets, t, c, ex, phase, totalRounds,
+          currentSetReps, currentExerciseCompleted, currentExerciseTarget, currentExerciseRemaining,
+          allTargetsReached, nextExerciseLabel, strengthProgress,
+          isWorkoutComplete, totalReps, hasRepOrPhaseProgress, canUndoSet
+        };
+      }
+
+      /* ==================== WORKOUT ACTIONS ==================== */
+      function completeSet() {
+        if (session.phase !== 'STRENGTH_CIRCUIT') return;
+        const d = getDerived();
+        undoStack.push({
+          phase: session.phase,
+          exercise: session.exercise,
+          currentRound: session.currentRound,
+          completedReps: { ...session.completedReps },
+          hasCompletedFinalRun: session.hasCompletedFinalRun
+        });
+        if (undoStack.length > MAX_UNDO_HISTORY) undoStack.shift();
+
+        session.completedReps[d.ex.key] += d.currentSetReps;
+        const nextEx = d.ex.id === 'PULLUPS' ? 'PUSHUPS' : (d.ex.id === 'PUSHUPS' ? 'SQUATS' : 'PULLUPS');
+        if (d.ex.id === 'SQUATS' && session.currentRound < d.totalRounds) {
+          session.currentRound += 1;
+        }
+        session.exercise = nextEx;
+        persistSession();
+        renderWorkout();
+      }
+
+      function undoLastSet() {
+        if (!undoStack.length) return;
+        const prev = undoStack.pop();
+        Object.assign(session, prev);
+        persistSession();
+        renderWorkout();
+      }
+
+      function completeRun() {
+        if (session.phase === 'FINAL_RUN') {
+          session.hasCompletedFinalRun = true;
+          pauseTimer();
+          persistSession();
+          renderWorkout();
+        } else {
+          undoStack = [];
+          session.phase = 'STRENGTH_CIRCUIT';
+          session.currentRound = 1;
+          session.exercise = 'PULLUPS';
+          persistSession();
+          renderWorkout();
+        }
+      }
+
+      function moveToFinalRun() {
+        session.phase = 'FINAL_RUN';
+        persistSession();
+        renderWorkout();
+      }
+
+      function executeReset() {
+        stopTimer();
+        undoStack = [];
+        session = defaultSession();
+        persistSession();
+        renderWorkout();
+      }
+
+      function requestReset() {
+        const d = getDerived();
+        const hasProgress = d.hasRepOrPhaseProgress || getElapsedSeconds() > 0;
+        if (hasProgress && !d.isWorkoutComplete) {
+          openDialog({
+            title: 'ABORT & RESET MISSION?',
+            text: 'Your current workout progress will be cleared and the timer will reset to 00:00.',
+            confirmLabel: 'RESET',
+            confirmColor: 'var(--tactical-crimson)',
+            cancelLabel: 'CANCEL',
+            onConfirm: executeReset
+          });
+        } else {
+          executeReset();
+        }
+      }
+
+      /* ==================== RENDER: WORKOUT VIEW ==================== */
+      function renderProgressCardHTML(title, completed, target, color) {
+        const ratio = safeRatio(completed, target);
+        const remaining = Math.max(0, target - completed);
+        const isDone = target > 0 && completed >= target;
+        const barColor = isDone ? 'var(--tactical-green)' : color;
+        return `
+          <div class="tactical-panel progress-card ${isDone ? 'done' : ''}">
+            <div class="progress-row-top">
+              <span class="progress-title">${title}</span>
+              <div class="progress-nums">
+                <span class="progress-rem ${isDone ? 'done' : ''}">${isDone ? 'DONE' : '-' + remaining}</span>
+                <span class="progress-frac" style="color:${color}">${completed}/${target}</span>
+              </div>
+            </div>
+            <div class="seg-bar">
+              <div class="seg-bar-fill" style="width:${(ratio * 100).toFixed(1)}%; background-color:${barColor};"></div>
+              <div class="seg-bar-grid"></div>
+            </div>
+          </div>
+        `;
+      }
+
+      function renderControls() {
+        const d = getDerived();
+        const el = document.getElementById('controls-section');
+        if (d.isWorkoutComplete) {
+          el.innerHTML = `
+            <button class="btn btn-full btn-steel" id="btn-new-mission">START NEW MISSION</button>
+          `;
+          document.getElementById('btn-new-mission').addEventListener('click', executeReset);
+          return;
+        }
+
+        let primaryBtn = '';
+        if (!d.phase.isRun) {
+          primaryBtn = `
+            <button class="btn btn-full btn-crimson" id="btn-primary-action">
+              LOG SET &nbsp;&bull;&nbsp; +${d.currentSetReps} ${d.ex.shortCode}
+            </button>
+          `;
+        } else {
+          const isFinal = d.phase.id === 'FINAL_RUN';
+          primaryBtn = `
+            <button class="btn btn-full ${isFinal ? 'btn-green' : 'btn-steel'}" id="btn-primary-action">
+              ${isFinal ? 'COMPLETE FINAL RUN &bull; FINISH' : 'COMPLETE 1MI RUN &rarr; CIRCUIT'}
+            </button>
+          `;
+        }
+
+        const advanceBtn = (d.allTargetsReached && d.phase.id === 'STRENGTH_CIRCUIT')
+          ? `<button class="btn btn-full btn-green" id="btn-advance-final">TARGETS HIT &bull; ADVANCE TO FINAL RUN</button>`
+          : '';
+
+        const running = session.isRunning;
+        const timerIcon = running
+          ? `<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>`
+          : `<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>`;
+
+        el.innerHTML = `
+          ${primaryBtn}
+          ${advanceBtn}
+          <div class="controls-row">
+            <button class="btn btn-secondary-h btn-flex ${running ? 'btn-amber' : 'btn-green'}" id="btn-toggle-timer">
+              ${timerIcon}
+              <span>${running ? 'HOLD TIMER' : 'START TIMER'}</span>
+            </button>
+            <button class="btn btn-secondary-h btn-outlined" id="btn-reset-mission">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M17.65 6.35A7.958 7.958 0 0 0 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0 1 12 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>
+              <span>RESET</span>
+            </button>
+          </div>
+        `;
+
+        document.getElementById('btn-primary-action').addEventListener('click', () => {
+          if (!d.phase.isRun) completeSet();
+          else completeRun();
+        });
+        const adv = document.getElementById('btn-advance-final');
+        if (adv) adv.addEventListener('click', moveToFinalRun);
+        document.getElementById('btn-toggle-timer').addEventListener('click', toggleTimer);
+        document.getElementById('btn-reset-mission').addEventListener('click', requestReset);
+      }
+
+      function renderWorkout() {
+        const d = getDerived();
+        const modeCode = MODES[settings.mode].tacticalCode;
+        document.getElementById('header-mode-tag').textContent = modeCode;
+        document.getElementById('header-mode-sub').textContent = `HERO WORKOUT // ${modeCode}`;
+
+        // Phase Stepper
+        document.getElementById('phase-stepper').innerHTML = PHASES.map(step => {
+          const isDone = d.isWorkoutComplete ||
+            (step.ordinal < d.phase.ordinal && (step.id !== 'STRENGTH_CIRCUIT' || d.allTargetsReached));
+          const isActive = !d.isWorkoutComplete && step.id === d.phase.id;
+          const cls = isDone ? 'done' : (isActive ? 'active' : '');
+          const prefix = isDone
+            ? `<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>`
+            : `<span class="phase-code">${step.code}</span>`;
+          return `<div class="phase-step ${cls}">${prefix}<span>${step.shortLabel}</span></div>`;
+        }).join('');
+
+        // Completion Banner
+        const banner = document.getElementById('completion-banner');
+        banner.classList.toggle('hidden', !d.isWorkoutComplete);
+
+        // Active Objective Card
+        const card = document.getElementById('objective-card');
+        card.className = 'tactical-panel brackets objective-card ' + (
+          d.isWorkoutComplete ? 'mode-complete' : (d.phase.isRun ? 'mode-run' : 'mode-circuit')
+        );
+        const accentColor = d.isWorkoutComplete ? 'var(--tactical-green)' : (d.phase.isRun ? 'var(--tactical-steel)' : 'var(--tactical-amber)');
+
+        let cardInner = `
+          <div class="objective-header">
+            <span class="section-label" style="color:${accentColor}">
+              <span class="section-label-dot"></span>PHASE ${d.phase.code} // ${d.phase.title}
+            </span>
+            ${!d.phase.isRun ? `<span class="round-badge">RND ${session.currentRound}/${d.totalRounds}</span>` : ''}
+          </div>
+        `;
+
+        if (d.phase.isRun) {
+          cardInner += `
+            <div class="run-body">
+              <div class="run-title">1 MILE RUN</div>
+              <div class="run-subtitle">${d.phase.subtitle}</div>
+              ${(d.phase.id === 'FINAL_RUN' && !d.allTargetsReached)
+                ? `<div class="partial-note">NOTE: STRENGTH TARGETS PARTIAL</div>` : ''}
+            </div>
+          `;
+        } else {
+          const remText = d.currentExerciseRemaining === 0
+            ? `TARGET MET &bull; ${d.currentExerciseCompleted}/${d.currentExerciseTarget}`
+            : `${d.currentExerciseRemaining} REPS REMAINING`;
+
+          const stripHtml = EXERCISES.map(ex => {
+            const cls = ex.id === d.ex.id ? 'current' : (ex.ordinal < d.ex.ordinal ? 'passed' : '');
+            return `<div class="circuit-chip ${cls}">${ex.shortCode}</div>`;
+          }).join('');
+
+          const undoHtml = d.canUndoSet
+            ? `<button class="undo-btn" id="btn-undo-set" title="Undo Last Set">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12.5 8c-2.65 0-5.05.99-6.9 2.6L2 7v9h9l-3.62-3.62c1.39-1.16 3.16-1.88 5.12-1.88 3.54 0 6.55 2.31 7.6 5.5l2.37-.78C21.08 11.03 17.15 8 12.5 8z"/></svg>
+                <span>UNDO</span>
+              </button>`
+            : '';
+
+          cardInner += `
+            <div class="circuit-main">
+              <div>
+                <div class="exercise-title">${d.ex.title}</div>
+                <div class="exercise-rem ${d.currentExerciseRemaining === 0 ? 'met' : ''}">${remText}</div>
+              </div>
+              <div class="set-badge">
+                <span class="set-badge-num">+${d.currentSetReps}</span>
+                <span class="set-badge-lbl">THIS SET</span>
+              </div>
+            </div>
+            <div class="circuit-strip">${stripHtml}</div>
+            <div class="objective-footer">
+              <span class="next-up">NEXT UP: ${d.nextExerciseLabel}</span>
+              ${undoHtml}
+            </div>
+          `;
+        }
+        card.innerHTML = cardInner;
+        const undoBtn = document.getElementById('btn-undo-set');
+        if (undoBtn) undoBtn.addEventListener('click', undoLastSet);
+
+        // Controls
+        renderControls();
+
+        // Telemetry
+        const pct = Math.round(d.strengthProgress * 100);
+        const pctEl = document.getElementById('telemetry-pct');
+        pctEl.textContent = `CIRCUIT ${pct}%`;
+        pctEl.classList.toggle('done', d.allTargetsReached);
+
+        document.getElementById('telemetry-cards').innerHTML =
+          renderProgressCardHTML('PULL-UPS', d.c.pullups, d.t.pullups, '#60A5FA') +
+          renderProgressCardHTML('PUSH-UPS', d.c.pushups, d.t.pushups, '#E5484D') +
+          renderProgressCardHTML('SQUATS', d.c.squats, d.t.squats, '#4ADE80');
+
+        updateTimerDOM(true);
+      }
+
+      /* ==================== SETTINGS MODAL ==================== */
+      function openSettings() {
+        settingsDraft = JSON.parse(JSON.stringify(settings));
+        document.getElementById('modal-settings').classList.remove('hidden');
+        renderSettingsSheet();
+      }
+
+      function applyAndCloseSettings() {
+        if (settingsDraft) {
+          settings = sanitizeSettings(settingsDraft);
+          saveJSON(STORAGE_KEYS.SETTINGS, settings);
+          settingsDraft = null;
+          renderWorkout();
+        }
+        document.getElementById('modal-settings').classList.add('hidden');
+      }
+
+      function renderSettingsSheet() {
+        const d = settingsDraft;
+        const isHalf = d.targetReps.pullups === 50 && d.targetReps.pushups === 100 && d.targetReps.squats === 150;
+        const isFull = d.targetReps.pullups === 100 && d.targetReps.pushups === 200 && d.targetReps.squats === 300;
+        const sheet = document.getElementById('settings-sheet');
+
+        sheet.innerHTML = `
+          <div class="sheet-header">
+            <div>
+              <h2 class="sheet-title" id="settings-title">MISSION CONFIG</h2>
+              <div class="sheet-sub">TARGET VOLUME &amp; CIRCUIT SCHEME</div>
+            </div>
+            <button class="text-btn-amber" id="btn-settings-apply" style="font-size:13px;">APPLY</button>
+          </div>
+
+          <div class="tactical-panel brackets" style="gap:12px;">
+            <span class="section-label"><span class="section-label-dot"></span>TARGET REPS</span>
+            <div class="input-grid-3">
+              <label class="field">
+                <span class="field-label">PULL-UPS</span>
+                <input class="field-input" type="number" inputmode="numeric" min="1" max="9999" id="set-t-pu" value="${d.targetReps.pullups}" />
+              </label>
+              <label class="field">
+                <span class="field-label">PUSH-UPS</span>
+                <input class="field-input" type="number" inputmode="numeric" min="1" max="9999" id="set-t-ps" value="${d.targetReps.pushups}" />
+              </label>
+              <label class="field">
+                <span class="field-label">SQUATS</span>
+                <input class="field-input" type="number" inputmode="numeric" min="1" max="9999" id="set-t-sq" value="${d.targetReps.squats}" />
+              </label>
+            </div>
+            <div class="input-grid-2">
+              <button class="preset-btn ${isHalf ? 'selected' : ''}" id="preset-half">HALF MURPH</button>
+              <button class="preset-btn ${isFull ? 'selected' : ''}" id="preset-full">FULL MURPH</button>
+            </div>
+          </div>
+
+          <div class="tactical-panel" style="gap:8px;">
+            <span class="section-label"><span class="section-label-dot"></span>CIRCUIT SCHEME</span>
+            <div class="scheme-option ${d.mode === 'CINDY' ? 'selected' : ''}" data-scheme="CINDY" role="radio" aria-checked="${d.mode === 'CINDY'}" tabindex="0">
+              <span class="radio-dot"></span>
+              <div style="flex:1;">
+                <div class="scheme-title">CINDY (5-10-15)</div>
+                <div class="scheme-desc">20 classic rounds of 5 pull-ups, 10 push-ups, 15 squats</div>
+              </div>
+              <button class="icon-btn sm" id="btn-cindy-info" title="About Cindy" style="color:var(--tactical-steel);">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M11 18h2v-2h-2v2zm1-16C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm0-14c-2.21 0-4 1.79-4 4h2c0-1.1.9-2 2-2s2 .9 2 2c0 2-3 1.75-3 5h2c0-2.25 3-2.5 3-5 0-2.21-1.79-4-4-4z"/></svg>
+              </button>
+            </div>
+            <div class="scheme-option ${d.mode === 'CUSTOM' ? 'selected' : ''}" data-scheme="CUSTOM" role="radio" aria-checked="${d.mode === 'CUSTOM'}" tabindex="0">
+              <span class="radio-dot"></span>
+              <div style="flex:1;">
+                <div class="scheme-title">CUSTOM CIRCUIT</div>
+                <div class="scheme-desc">Configure your own per-set rep partition</div>
+              </div>
+            </div>
+          </div>
+
+          ${d.mode === 'CUSTOM' ? `
+            <div class="tactical-panel" style="gap:12px;">
+              <span class="section-label"><span class="section-label-dot"></span>REPS PER SET</span>
+              <div class="input-grid-3">
+                <label class="field">
+                  <span class="field-label">PULL-UPS</span>
+                  <input class="field-input" type="number" inputmode="numeric" min="1" max="9999" id="set-c-pu" value="${d.customSets.pullups}" />
+                </label>
+                <label class="field">
+                  <span class="field-label">PUSH-UPS</span>
+                  <input class="field-input" type="number" inputmode="numeric" min="1" max="9999" id="set-c-ps" value="${d.customSets.pushups}" />
+                </label>
+                <label class="field">
+                  <span class="field-label">SQUATS</span>
+                  <input class="field-input" type="number" inputmode="numeric" min="1" max="9999" id="set-c-sq" value="${d.customSets.squats}" />
+                </label>
+              </div>
+            </div>
+          ` : ''}
+        `;
+
+        document.getElementById('btn-settings-apply').addEventListener('click', applyAndCloseSettings);
+        const bindNum = (id, setter) => {
+          const inp = document.getElementById(id);
+          if (!inp) return;
+          inp.addEventListener('input', () => {
+            const v = parseInt(inp.value, 10);
+            if (!Number.isNaN(v) && v >= 1) setter(v);
+          });
+        };
+        bindNum('set-t-pu', v => { d.targetReps.pullups = v; });
+        bindNum('set-t-ps', v => { d.targetReps.pushups = v; });
+        bindNum('set-t-sq', v => { d.targetReps.squats = v; });
+        bindNum('set-c-pu', v => { d.customSets.pullups = v; });
+        bindNum('set-c-ps', v => { d.customSets.pushups = v; });
+        bindNum('set-c-sq', v => { d.customSets.squats = v; });
+
+        document.getElementById('preset-half').addEventListener('click', () => {
+          d.targetReps = { pullups: 50, pushups: 100, squats: 150 };
+          renderSettingsSheet();
+        });
+        document.getElementById('preset-full').addEventListener('click', () => {
+          d.targetReps = { pullups: 100, pushups: 200, squats: 300 };
+          renderSettingsSheet();
+        });
+
+        sheet.querySelectorAll('[data-scheme]').forEach(opt => {
+          opt.addEventListener('click', e => {
+            if (e.target.closest('#btn-cindy-info')) return;
+            d.mode = opt.dataset.scheme;
+            renderSettingsSheet();
+          });
+        });
+
+        document.getElementById('btn-cindy-info').addEventListener('click', e => {
+          e.stopPropagation();
+          openDialog({
+            title: 'CINDY PARTITION',
+            text: 'Cindy is a classic 5-10-15 rep scheme (5 pull-ups, 10 push-ups, 15 squats) repeated across 20 rounds to break down the 100-200-300 Murph totals into sustainable tactical sets.',
+            confirmLabel: 'ROGER',
+            confirmColor: 'var(--tactical-amber)'
+          });
+        });
+      }
+
+      /* ==================== ALERT DIALOG ==================== */
+      function openDialog({ title, text, confirmLabel = 'DISMISS', confirmColor = 'var(--tactical-amber)', cancelLabel = null, onConfirm = null }) {
+        const modal = document.getElementById('modal-dialog');
+        const box = document.getElementById('dialog-box');
+        box.innerHTML = `
+          <h3 class="dialog-title">${escapeHtml(title)}</h3>
+          <p class="dialog-text">${escapeHtml(text)}</p>
+          <div class="dialog-actions">
+            ${cancelLabel ? `<button class="dialog-btn" id="dlg-cancel" style="color:var(--text-secondary);">${escapeHtml(cancelLabel)}</button>` : ''}
+            <button class="dialog-btn" id="dlg-confirm" style="color:${confirmColor};">${escapeHtml(confirmLabel)}</button>
+          </div>
+        `;
+        modal.classList.remove('hidden');
+        const close = () => modal.classList.add('hidden');
+        const cancelBtn = document.getElementById('dlg-cancel');
+        if (cancelBtn) cancelBtn.addEventListener('click', close);
+        document.getElementById('dlg-confirm').addEventListener('click', () => {
+          close();
+          if (onConfirm) onConfirm();
+        });
+      }
+
+      /* ==================== GLOBAL EVENTS ==================== */
+      document.getElementById('btn-open-settings').addEventListener('click', openSettings);
+
+      document.getElementById('btn-murph-info').addEventListener('click', () => {
+        openDialog({
+          title: 'LT. MICHAEL MURPHY, USN',
+          text: "Navy SEAL Lieutenant Michael Murphy, 29, from Smithtown, NY, was awarded the Medal of Honor after giving his life in Afghanistan on June 28, 2005 during Operation Red Wings. This hero workout was one of his personal favorites—originally called 'Body Armor'—renamed 'MURPH' in his honor.",
+          confirmLabel: 'DISMISS'
+        });
+      });
+
+      // Backdrop click closes modals
+      document.getElementById('modal-settings').addEventListener('click', e => {
+        if (e.target.id === 'modal-settings') applyAndCloseSettings();
+      });
+      document.getElementById('modal-dialog').addEventListener('click', e => {
+        if (e.target.id === 'modal-dialog') e.target.classList.add('hidden');
+      });
+
+      // Keyboard shortcuts for desktop efficiency
+      document.addEventListener('keydown', e => {
+        const anyModalOpen =
+          !document.getElementById('modal-dialog').classList.contains('hidden') ||
+          !document.getElementById('modal-settings').classList.contains('hidden');
+
+        if (e.key === 'Escape') {
+          if (!document.getElementById('modal-dialog').classList.contains('hidden')) {
+            document.getElementById('modal-dialog').classList.add('hidden');
+          } else if (!document.getElementById('modal-settings').classList.contains('hidden')) {
+            applyAndCloseSettings();
+          }
+          return;
+        }
+
+        if (anyModalOpen) return;
+        const tag = (e.target && e.target.tagName) || '';
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'BUTTON') return;
+
+        const d = getDerived();
+        if (e.code === 'Space' && !d.isWorkoutComplete) {
+          e.preventDefault();
+          toggleTimer();
+        } else if (e.key === 'Enter' && !d.isWorkoutComplete) {
+          e.preventDefault();
+          if (!d.phase.isRun) completeSet();
+          else completeRun();
+        } else if ((e.key === 'z' || e.key === 'Z') && d.canUndoSet) {
+          e.preventDefault();
+          undoLastSet();
+        }
+      });
+
+      /* ==================== INITIALIZE ==================== */
+      renderWorkout();
+      if (session.isRunning) {
+        scheduleNextTick();
+        syncWakeLock();
+      }
+    })();
+  </script>
+</body>
+</html>
